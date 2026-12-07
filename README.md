@@ -35,7 +35,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Put the plate detector weights at `models/plate_yolo.pt` (see `src/plate_detector.py`).
+The vehicle model `models/vehicle_yolo.pt` is committed. Put the plate detector weights at `models/plate_yolo.pt` (see `src/plate_detector.py`).
 Videos go in `data/videos/`. Large files are not committed: share them on Google Drive.
 
 ## Run
@@ -52,6 +52,12 @@ python -m src.plate_detector  data/images/car.jpg
 python -m src.ocr             data/images/plate.jpg
 python -m src.attributes      data/images/car.jpg
 python -m src.region
+```
+
+Track vehicles and save a CSV with one cropped image per vehicle (details: [docs/vehicle_detection.md](docs/vehicle_detection.md)):
+
+```bash
+python -m scripts.track_vehicles --video data/videos/street.mp4
 ```
 
 Measure accuracy (fill `data/labels/plates.csv` first):

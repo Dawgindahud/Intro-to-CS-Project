@@ -3,6 +3,10 @@
 Contract:
     VehicleDetector().detect_and_track(frame) -> list[dict]
     each dict: {"track_id": int, "vehicle_type": str, "box": (x1, y1, x2, y2), "conf": float}
+
+Uses our own YOLO11s model (models/vehicle_yolo.pt, classes: motorcycle/car/bus/truck)
+fine-tuned on Vietnamese traffic video, with ByteTrack for stable IDs.
+Training: see training/ and docs/vehicle_detection.md.
 """
 from ultralytics import YOLO
 
@@ -20,6 +24,7 @@ class VehicleDetector:
             tracker=config.TRACKER,
             classes=list(config.VEHICLE_CLASSES),
             conf=config.VEHICLE_CONF,
+            imgsz=config.VEHICLE_IMGSZ,
             verbose=False,
         )[0]
         vehicles = []

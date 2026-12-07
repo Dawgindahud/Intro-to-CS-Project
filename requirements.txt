@@ -5,5 +5,8 @@ easyocr>=1.7          # plate text recognition
 numpy>=1.26
 lapx>=0.5             # needed by ByteTrack in ultralytics
 
+# Only for retraining the vehicle model (training/prepare_data.py)
+tqdm>=4.66
+
 # Optional (stretch goal: simple upload page)
 # streamlit>=1.40
