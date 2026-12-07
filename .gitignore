@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+
+# Large files stay out of git: share them via Google Drive instead
+data/videos/*
+data/images/*
+models/*.pt
+outputs/*
+!**/.gitkeep
