@@ -5,5 +5,8 @@ easyocr>=1.7          # plate text recognition
 numpy>=1.26
 lapx>=0.5             # needed by ByteTrack in ultralytics
 
+# Optional: OCR comparison (also install the Tesseract program, see README)
+# pytesseract>=0.3.10
+
 # Optional (stretch goal: simple upload page)
 # streamlit>=1.40
