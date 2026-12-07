@@ -1,0 +1,9 @@
+# Core
+ultralytics>=8.3      # YOLO11 detection + built-in ByteTrack tracking
+opencv-python>=4.9    # video I/O and drawing
+easyocr>=1.7          # plate text recognition
+numpy>=1.26
+lapx>=0.5             # needed by ByteTrack in ultralytics
+
+# Optional (stretch goal: simple upload page)
+# streamlit>=1.40
