@@ -21,7 +21,7 @@ video frame
 | --- | --- | --- |
 | Long | PM + integration | `main.py`, `src/pipeline.py`, `src/visualize.py` |
 | Anh Khoi | Vehicle detection + tracking | `src/vehicle_detector.py` |
-| Bao Anh | Vehicle color (brand = stretch) | `src/attributes.py` |
+| Bao Anh | Vehicle color| `src/attributes.py` |
 | Tuan Minh | Plate detection | `src/plate_detector.py`, `notebooks/` |
 | Qanh | OCR + province + evaluation | `src/ocr.py`, `src/region.py`, `scripts/evaluate.py` |
 
