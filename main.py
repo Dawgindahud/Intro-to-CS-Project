@@ -43,14 +43,21 @@ def main():
             draw_vehicle(frame, vehicle, info)
         writer.write(frame)
         if args.show:
-            cv2.imshow("result", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                break
+            try:
+                cv2.imshow("result", frame)
+                if cv2.waitKey(1) & 0xFF == ord("q"):
+                    break
+            except cv2.error:
+                # easyocr / fast-plate-ocr install "opencv-python-headless", which has no windows.
+                print("[main] Can't open a window with this OpenCV build; still saving the video. To fix: "
+                      "pip uninstall -y opencv-python-headless opencv-python && pip install opencv-python")
+                args.show = False
         frame_idx += 1
 
     cap.release()
     writer.release()
-    cv2.destroyAllWindows()
+    if args.show:
+        cv2.destroyAllWindows()
     print(f"Saved {args.out} and {csv_path}  vehicles: {log.counts()}")
 
 
