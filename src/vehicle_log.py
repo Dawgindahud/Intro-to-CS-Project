@@ -105,7 +105,7 @@ class VehicleLog:
                 if key not in columns:
                     columns.append(key)
         try:
-            with open(self.path, "w", newline="", encoding="utf-8") as f:
+            with open(self.path, "w", newline="", encoding="utf-8-sig") as f:  # -sig: Excel shows Vietnamese accents
                 writer = csv.DictWriter(f, fieldnames=columns)
                 writer.writeheader()
                 writer.writerows(self.records.values())
