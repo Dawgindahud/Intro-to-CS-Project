@@ -13,7 +13,8 @@ VEHICLE_CONF = 0.4
 VEHICLE_IMGSZ = 800   # the size the vehicle model was trained at
 PLATE_CONF = 0.3
 MAX_PLATE_TRIES = 40  # frames we keep trying to read one vehicle's plate (it gets bigger as it comes closer)
-MIN_PLATE_WIDTH = 50  # px; narrower plates are misread (41 px failed in tests), so we wait
+MIN_PLATE_HEIGHT = 20 # px; shorter plates are misread (13 px failed), so we wait for the vehicle to come closer.
+                      # Height, not width: square two-line motorbike plates are only ~35-60 px wide.
 OCR_PLATE_HEIGHT = 64 # px; EasyOCR/Tesseract only: plate crops are resized to this height
 
 # Plate OCR

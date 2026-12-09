@@ -66,7 +66,7 @@ class Pipeline:
         # Remember where the plate sits inside the vehicle box, so it can be drawn every frame.
         info["plate_box_rel"] = (px1 / max(1, x2 - x1), py1 / max(1, y2 - y1),
                                  px2 / max(1, x2 - x1), py2 / max(1, y2 - y1))
-        if px2 - px1 < config.MIN_PLATE_WIDTH:
+        if py2 - py1 < config.MIN_PLATE_HEIGHT:
             return  # too small to read yet; try again when the vehicle is closer
         text = self.plate_reader.read_plate(plate_crop)
         info["plate_raw"] = text
