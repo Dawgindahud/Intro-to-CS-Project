@@ -3,12 +3,12 @@
     python main.py --video data/videos/street.mp4 --out outputs/result.mp4 [--show] [--gpu]
 """
 import argparse
-import csv
 
 import cv2
 
 from src import config
 from src.pipeline import Pipeline
+from src.vehicle_log import VehicleLog
 from src.visualize import draw_vehicle
 
 
@@ -27,7 +27,10 @@ def main():
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
 
-    pipeline = Pipeline(gpu=args.gpu)
+    # One row + one crop image per vehicle, e.g. outputs/result.csv and outputs/result_crops/
+    csv_path = args.out.rsplit(".", 1)[0] + ".csv"
+    log = VehicleLog(csv_path)
+    pipeline = Pipeline(gpu=args.gpu, log=log)
     last = []
     frame_idx = 0
     while True:
@@ -35,7 +38,7 @@ def main():
         if not ok:
             break
         if frame_idx % config.FRAME_SKIP == 0:
-            last = pipeline.process(frame)
+            last = pipeline.process(frame, frame_idx, frame_idx / fps)
         for vehicle, info in last:
             draw_vehicle(frame, vehicle, info)
         writer.write(frame)
@@ -48,15 +51,7 @@ def main():
     cap.release()
     writer.release()
     cv2.destroyAllWindows()
-
-    # One row per vehicle: handy for the report and for measuring accuracy.
-    csv_path = args.out.rsplit(".", 1)[0] + ".csv"
-    with open(csv_path, "w", newline="") as f:
-        out = csv.writer(f)
-        out.writerow(["track_id", "color", "plate", "province"])
-        for tid, info in pipeline.cache.items():
-            out.writerow([tid, info.get("color"), info.get("plate"), info.get("province")])
-    print(f"Saved {args.out} and {csv_path}")
+    print(f"Saved {args.out} and {csv_path}  vehicles: {log.counts()}")
 
 
 if __name__ == "__main__":

@@ -1,15 +1,16 @@
 """Shared settings. Change values here, not inside each module."""
 
 # Models
-VEHICLE_MODEL = "yolo11n.pt"          # downloaded automatically by ultralytics on first run
+VEHICLE_MODEL = "models/vehicle_yolo.pt"  # our YOLO11s, trained on Vietnamese traffic (motorcycle/car/bus/truck)
 PLATE_MODEL = "models/plate_yolo.pt"  # Tuan Minh: put the plate detector weights here
 TRACKER = "bytetrack.yaml"            # built into ultralytics
 
-# COCO class ids -> our vehicle type names
-VEHICLE_CLASSES = {2: "car", 3: "motorbike", 5: "bus", 7: "truck"}
+# Class ids of models/vehicle_yolo.pt -> vehicle type names ("motorbike" is what the rest of the code uses)
+VEHICLE_CLASSES = {0: "motorbike", 1: "car", 2: "bus", 3: "truck"}
 
 # Thresholds
 VEHICLE_CONF = 0.4
+VEHICLE_IMGSZ = 800   # the size the vehicle model was trained at
 PLATE_CONF = 0.3
 MIN_PLATE_TRIES = 5   # how many frames we try to read a plate for one vehicle before giving up
 

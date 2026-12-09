@@ -3,6 +3,8 @@
 Data flow:  frame -> vehicles (Anh Khoi) -> car crop -> color (Bao Anh)
                                                      -> plate crop (Tuan Minh) -> text + province (Qanh)
 Results are cached per track_id so each vehicle is only processed until its plate is read.
+If a VehicleLog is given, every confirmed vehicle also gets a CSV row and a crop image
+(src/vehicle_log.py), and its color / brand / plate / province are written into that row.
 """
 from src import config
 from src.attributes import classify_brand, classify_color
@@ -11,23 +13,40 @@ from src.plate_detector import PlateDetector
 from src.region import plate_to_province
 from src.vehicle_detector import VehicleDetector
 
+LOG_FIELDS = ("color", "brand", "plate", "province")
+
 
 class Pipeline:
-    def __init__(self, gpu: bool = False):
+    def __init__(self, gpu: bool = False, log=None):
         self.vehicle_detector = VehicleDetector()
         self.plate_detector = PlateDetector()
         self.plate_reader = PlateReader(gpu=gpu)
         self.cache = {}  # track_id -> {"color", "brand", "plate", "province", "tries"}
+        self.log = log   # optional VehicleLog
 
-    def process(self, frame):
+    def process(self, frame, frame_no: int = 0, time_sec: float = 0.0):
         """Returns a list of (vehicle, info) pairs for this frame."""
+        vehicles = self.detect(frame)
+        if self.log is not None:
+            self.log.update(vehicles, frame, frame_no, time_sec)
         results = []
-        for v in self.detect(frame):
+        for v in vehicles:
             info = self.cache.setdefault(v["track_id"], {"tries": 0})
             if info.get("plate") is None and info["tries"] < config.MIN_PLATE_TRIES:
                 self._analyse(frame, v, info)
+            if self.log is not None:
+                self._write_log(v["track_id"], info)
             results.append((v, info))
         return results
+
+    def _write_log(self, track_id, info):
+        """Copy new results into the vehicle's CSV row (only when something changed)."""
+        record = self.log.get(track_id)
+        if record is None:   # not confirmed yet (seen in fewer than min_frames frames)
+            return
+        changed = {k: info[k] for k in LOG_FIELDS if k in info and record.get(k) != info[k]}
+        if changed:
+            self.log.set(track_id, **changed)
 
     def detect(self, frame):
         return self.vehicle_detector.detect_and_track(frame)
