@@ -56,7 +56,7 @@ class Pipeline:
         car_crop = frame[y1:y2, x1:x2]
         info["tries"] += 1
         if "color" not in info:
-            info["color"] = classify_color(car_crop)
+            info["color"] = classify_color(car_crop, vehicle["vehicle_type"])
             info["brand"] = classify_brand(car_crop)
 
         found = self.plate_detector.detect_plate(car_crop)
