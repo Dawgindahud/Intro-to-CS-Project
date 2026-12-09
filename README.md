@@ -60,11 +60,29 @@ Track vehicles and save a CSV with one cropped image per vehicle (details: [docs
 python -m scripts.track_vehicles --video data/videos/street.mp4
 ```
 
-Measure accuracy (fill `data/labels/plates.csv` first):
+## Experiments (research questions)
+
+**RQ1: OCR methods.** Label plates in `data/labels/plates.csv` (`image,plate`, e.g. `plate1.jpeg,59V254411`), then:
 
 ```bash
-python -m scripts.evaluate
+python -m scripts.evaluate --cropped          # images are cropped plates
+python -m scripts.evaluate                    # images are whole cars (needs models/plate_yolo.pt)
 ```
+
+It compares EasyOCR and Tesseract, with and without cleanup, and prints accuracy and ms per plate.
+Per-image results go to `outputs/eval_<method>.csv`. Tesseract is optional and needs two installs:
+`pip install pytesseract` and the Tesseract program
+([Windows installer](https://github.com/UB-Mannheim/tesseract/wiki), macOS `brew install tesseract`,
+Ubuntu `sudo apt install tesseract-ocr`). If it is missing, the script skips it.
+
+**RQ2: detector size vs speed.** Run on the same laptop for every model:
+
+```bash
+python -m scripts.benchmark_detector --video data/videos/street1.mp4 --models yolo11n.pt yolo11s.pt --frame-skip 1 3
+```
+
+It prints ms per inference and effective FPS, and saves `outputs/bench_*.mp4` for counting
+correct and missed vehicles by hand.
 
 ## Team rules
 

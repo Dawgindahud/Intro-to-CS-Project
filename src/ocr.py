@@ -38,24 +38,50 @@ def is_valid_plate(text: str) -> bool:
 
 
 class PlateReader:
-    def __init__(self, gpu: bool = False):
-        import easyocr
-        self.reader = easyocr.Reader(["en"], gpu=gpu)
+    """backend: "easyocr" (default) or "tesseract" (needs pytesseract + the Tesseract program)."""
 
-    def read_plate(self, plate_crop) -> str:
+    def __init__(self, gpu: bool = False, backend: str = "easyocr"):
+        self.backend = backend
+        if backend == "easyocr":
+            import easyocr
+            self.reader = easyocr.Reader(["en"], gpu=gpu)
+        elif backend == "tesseract":
+            import pytesseract
+            try:
+                pytesseract.get_tesseract_version()
+            except Exception:
+                raise RuntimeError("the Tesseract program is not installed or not on PATH")
+            self.reader = pytesseract
+        else:
+            raise ValueError(f"Unknown OCR backend: {backend}")
+
+    def read_plate(self, plate_crop, clean: bool = True) -> str:
+        """clean=False returns the raw text (letters/digits only), for comparing with/without cleanup."""
         if plate_crop is None or plate_crop.size == 0:
             return ""
         img = cv2.cvtColor(plate_crop, cv2.COLOR_BGR2GRAY)
         img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        raw = self._read_easyocr(img) if self.backend == "easyocr" else self._read_tesseract(img)
+        return clean_text(raw) if clean else re.sub(r"[^A-Z0-9]", "", raw.upper())
+
+    def _read_easyocr(self, img) -> str:
         pieces = self.reader.readtext(img, allowlist=ALLOWLIST, detail=1)
         if not pieces:
             return ""
         # Sort by line (top to bottom), then left to right.
         line_height = img.shape[0] / 3
         pieces.sort(key=lambda p: (round(p[0][0][1] / line_height), p[0][0][0]))
-        return clean_text("".join(p[1] for p in pieces))
+        return "".join(p[1] for p in pieces)
+
+    def _read_tesseract(self, img) -> str:
+        img = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        # psm 6 = a block of text, so two-line plates come back top line first.
+        config = f"--psm 6 -c tessedit_char_whitelist={ALLOWLIST}"
+        return self.reader.image_to_string(img, config=config)
 
 
 if __name__ == "__main__":
+    # python -m src.ocr data/images/plate1.jpg [easyocr|tesseract]
     import sys
-    print(PlateReader().read_plate(cv2.imread(sys.argv[1])))
+    backend = sys.argv[2] if len(sys.argv) > 2 else "easyocr"
+    print(PlateReader(backend=backend).read_plate(cv2.imread(sys.argv[1])))
