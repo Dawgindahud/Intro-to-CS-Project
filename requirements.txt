@@ -1,7 +1,8 @@
 # Core
 ultralytics>=8.3      # YOLO11 detection + built-in ByteTrack tracking
 opencv-python>=4.9    # video I/O and drawing
-easyocr>=1.7          # plate text recognition
+fast-plate-ocr[onnx]>=1.1  # plate text recognition (default)
+easyocr>=1.7          # plate text recognition (comparison for RQ1)
 numpy>=1.26
 lapx>=0.5             # needed by ByteTrack in ultralytics
 

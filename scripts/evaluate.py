@@ -6,7 +6,7 @@ Images live in data/images/.
   - Images that are already cropped plates: use --cropped (skips the plate detector).
   - Images of whole cars: leave it off (needs models/plate_yolo.pt).
 
-    python -m scripts.evaluate --cropped                          # EasyOCR + Tesseract
+    python -m scripts.evaluate --cropped                          # fast-plate-ocr + EasyOCR + Tesseract
     python -m scripts.evaluate --cropped --methods easyocr        # one method only
 
 Prints one table: accuracy with and without cleanup, province accuracy, ms per plate.
@@ -84,7 +84,7 @@ def main():
     parser.add_argument("--labels", default="data/labels/plates.csv")
     parser.add_argument("--images", default="data/images")
     parser.add_argument("--cropped", action="store_true", help="images are already cropped plates")
-    parser.add_argument("--methods", nargs="+", default=["easyocr", "tesseract"])
+    parser.add_argument("--methods", nargs="+", default=["fastplate", "easyocr", "tesseract"])
     args = parser.parse_args()
 
     rows = load_labels(args.labels)

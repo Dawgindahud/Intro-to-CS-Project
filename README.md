@@ -35,6 +35,14 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+`easyocr` and `fast-plate-ocr` pull in `opencv-python-headless`, which can't open windows (`--show` then
+prints a warning and only saves the video). To get the live window back, run once after installing:
+
+```bash
+pip uninstall -y opencv-python-headless opencv-python
+pip install opencv-python
+```
+
 The vehicle model `models/vehicle_yolo.pt` is committed. Put the plate detector weights at `models/plate_yolo.pt` (see `src/plate_detector.py`).
 Videos go in `data/videos/`. Large files are not committed: share them on Google Drive.
 

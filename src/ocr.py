@@ -4,7 +4,14 @@ Contract:
     PlateReader().read_plate(plate_crop) -> str   (cleaned, e.g. "51F12345", "" if unreadable)
 
 Vietnamese plates can have one line (cars: 51F-123.45) or two lines (motorbikes: 59-X1 / 123.45).
-EasyOCR returns each line separately, so we sort the pieces top-to-bottom, left-to-right and join them.
+
+Backends (config.OCR_BACKEND):
+  - "fastplate" (default): fast-plate-ocr, a model trained only on licence plates from many countries.
+    Reads one- and two-line plates directly. On 6 hand-labelled plates from our test video it read
+    4/6 exactly; EasyOCR read 0/6.
+  - "easyocr": general text OCR. Returns each line separately, so we sort the pieces top-to-bottom,
+    left-to-right and join them. Struggles with the narrow plate font.
+  - "tesseract": optional, needs the Tesseract program installed.
 """
 import re
 
@@ -40,8 +47,17 @@ def is_valid_plate(text: str) -> bool:
 class PlateReader:
     """backend: "easyocr" (default) or "tesseract" (needs pytesseract + the Tesseract program)."""
 
-    def __init__(self, gpu: bool = False, backend: str = "easyocr"):
+    def __init__(self, gpu: bool = False, backend: str = None):
+        from src import config
+        backend = backend or config.OCR_BACKEND
         self.backend = backend
+        if backend == "fastplate":
+            try:
+                self.reader = self._load_fastplate(config)
+                self.gray_input = self.reader.config.image_color_mode == "grayscale"
+            except Exception as e:  # e.g. no internet for the first-run download
+                print(f"[ocr] Could not load fast-plate-ocr ({e}). Falling back to EasyOCR.")
+                backend = self.backend = "easyocr"
         if backend == "easyocr":
             import easyocr
             self.reader = easyocr.Reader(["en"], gpu=gpu)
@@ -52,13 +68,16 @@ class PlateReader:
             except Exception:
                 raise RuntimeError("the Tesseract program is not installed or not on PATH")
             self.reader = pytesseract
-        else:
+        elif backend != "fastplate":
             raise ValueError(f"Unknown OCR backend: {backend}")
 
     def read_plate(self, plate_crop, clean: bool = True) -> str:
         """clean=False returns the raw text (letters/digits only), for comparing with/without cleanup."""
         if plate_crop is None or plate_crop.size == 0:
             return ""
+        if self.backend == "fastplate":
+            raw = self._read_fastplate(plate_crop)
+            return clean_text(raw) if clean else re.sub(r"[^A-Z0-9]", "", raw.upper())
         img = cv2.cvtColor(plate_crop, cv2.COLOR_BGR2GRAY)
         # Video plates are tiny (often ~20 px tall): scale to a fixed height and pad the edges,
         # which EasyOCR reads much better than a plain 2x resize.
@@ -68,6 +87,21 @@ class PlateReader:
         img = cv2.copyMakeBorder(img, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
         raw = self._read_easyocr(img) if self.backend == "easyocr" else self._read_tesseract(img)
         return clean_text(raw) if clean else re.sub(r"[^A-Z0-9]", "", raw.upper())
+
+    @staticmethod
+    def _load_fastplate(config):
+        import os
+        from fast_plate_ocr import LicensePlateRecognizer
+        if os.path.exists(config.FASTPLATE_ONNX) and os.path.exists(config.FASTPLATE_CONFIG):
+            return LicensePlateRecognizer(onnx_model_path=config.FASTPLATE_ONNX,
+                                          plate_config_path=config.FASTPLATE_CONFIG, device="cpu")
+        return LicensePlateRecognizer(config.FASTPLATE_MODEL, device="cpu")
+
+    def _read_fastplate(self, plate_crop) -> str:
+        # The model does its own resizing; it expects RGB (or grayscale) arrays, not OpenCV's BGR.
+        code = cv2.COLOR_BGR2GRAY if self.gray_input else cv2.COLOR_BGR2RGB
+        pred = self.reader.run(cv2.cvtColor(plate_crop, code))[0]
+        return getattr(pred, "plate", str(pred))
 
     def _read_easyocr(self, img) -> str:
         pieces = self.reader.readtext(img, allowlist=ALLOWLIST, detail=1)
@@ -86,7 +120,7 @@ class PlateReader:
 
 
 if __name__ == "__main__":
-    # python -m src.ocr data/images/plate1.jpg [easyocr|tesseract]
+    # python -m src.ocr data/images/plate1.jpg [fastplate|easyocr|tesseract]
     import sys
-    backend = sys.argv[2] if len(sys.argv) > 2 else "easyocr"
+    backend = sys.argv[2] if len(sys.argv) > 2 else None
     print(PlateReader(backend=backend).read_plate(cv2.imread(sys.argv[1])))
