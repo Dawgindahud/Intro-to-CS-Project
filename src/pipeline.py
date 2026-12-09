@@ -32,7 +32,7 @@ class Pipeline:
         results = []
         for v in vehicles:
             info = self.cache.setdefault(v["track_id"], {"tries": 0})
-            if info.get("plate") is None and info["tries"] < config.MIN_PLATE_TRIES:
+            if info.get("plate") is None and info["tries"] < config.MAX_PLATE_TRIES:
                 self._analyse(frame, v, info)
             if self.log is not None:
                 self._write_log(v["track_id"], info)
@@ -62,7 +62,14 @@ class Pipeline:
         found = self.plate_detector.detect_plate(car_crop)
         if found is None:
             return
-        text = self.plate_reader.read_plate(found[0])
+        plate_crop, (px1, py1, px2, py2) = found
+        # Remember where the plate sits inside the vehicle box, so it can be drawn every frame.
+        info["plate_box_rel"] = (px1 / max(1, x2 - x1), py1 / max(1, y2 - y1),
+                                 px2 / max(1, x2 - x1), py2 / max(1, y2 - y1))
+        if px2 - px1 < config.MIN_PLATE_WIDTH:
+            return  # too small to read yet; try again when the vehicle is closer
+        text = self.plate_reader.read_plate(plate_crop)
+        info["plate_raw"] = text
         if is_valid_plate(text):
             info["plate"] = text
             info["province"] = plate_to_province(text)

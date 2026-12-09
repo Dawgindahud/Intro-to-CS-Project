@@ -9,9 +9,18 @@ def draw_vehicle(frame, vehicle: dict, info: dict):
     color = COLORS.get(vehicle["vehicle_type"], (200, 200, 200))
     cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
 
+    # Plate box (yellow), placed inside the vehicle's current box.
+    if info.get("plate_box_rel"):
+        rx1, ry1, rx2, ry2 = info["plate_box_rel"]
+        w, h = x2 - x1, y2 - y1
+        cv2.rectangle(frame, (x1 + int(rx1 * w), y1 + int(ry1 * h)),
+                      (x1 + int(rx2 * w), y1 + int(ry2 * h)), (0, 255, 255), 2)
+
     lines = [f"#{vehicle['track_id']} {vehicle['vehicle_type']} | {info.get('color', '?')}"]
     if info.get("plate"):
         lines.append(f"{info['plate']} | {info.get('province', '')}")
+    elif info.get("plate_raw"):
+        lines.append(f"{info['plate_raw']}?")   # read, but not a valid plate yet
     if info.get("brand"):
         lines.append(info["brand"])
 
