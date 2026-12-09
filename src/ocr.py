@@ -60,7 +60,12 @@ class PlateReader:
         if plate_crop is None or plate_crop.size == 0:
             return ""
         img = cv2.cvtColor(plate_crop, cv2.COLOR_BGR2GRAY)
-        img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        # Video plates are tiny (often ~20 px tall): scale to a fixed height and pad the edges,
+        # which EasyOCR reads much better than a plain 2x resize.
+        from src import config
+        scale = config.OCR_PLATE_HEIGHT / img.shape[0]
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        img = cv2.copyMakeBorder(img, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
         raw = self._read_easyocr(img) if self.backend == "easyocr" else self._read_tesseract(img)
         return clean_text(raw) if clean else re.sub(r"[^A-Z0-9]", "", raw.upper())
 
