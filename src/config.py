@@ -18,7 +18,10 @@ OCR_PLATE_HEIGHT = 64 # px; EasyOCR/Tesseract only: plate crops are resized to t
 
 # Plate OCR
 OCR_BACKEND = "fastplate"             # "fastplate" (best on our video), "easyocr" or "tesseract"
-FASTPLATE_MODEL = "cct-xs-v2-global-model"  # downloaded automatically on first run
+FASTPLATE_MODEL = "cct-xs-v2-global-model"  # used only if the local files below are missing (then downloaded)
+# Local copy of that model (MIT licence, github.com/ankandrew/fast-plate-ocr), so no download is needed
+FASTPLATE_ONNX = "models/plate_ocr/cct_xs_v2_global.onnx"
+FASTPLATE_CONFIG = "models/plate_ocr/cct_xs_v2_global_plate_config.yaml"
 
 # Speed
 FRAME_SKIP = 3        # run the heavy pipeline on every Nth frame only

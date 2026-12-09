@@ -52,10 +52,13 @@ class PlateReader:
         backend = backend or config.OCR_BACKEND
         self.backend = backend
         if backend == "fastplate":
-            from fast_plate_ocr import LicensePlateRecognizer
-            self.reader = LicensePlateRecognizer(config.FASTPLATE_MODEL)
-            self.gray_input = self.reader.config.image_color_mode == "grayscale"
-        elif backend == "easyocr":
+            try:
+                self.reader = self._load_fastplate(config)
+                self.gray_input = self.reader.config.image_color_mode == "grayscale"
+            except Exception as e:  # e.g. no internet for the first-run download
+                print(f"[ocr] Could not load fast-plate-ocr ({e}). Falling back to EasyOCR.")
+                backend = self.backend = "easyocr"
+        if backend == "easyocr":
             import easyocr
             self.reader = easyocr.Reader(["en"], gpu=gpu)
         elif backend == "tesseract":
@@ -65,7 +68,7 @@ class PlateReader:
             except Exception:
                 raise RuntimeError("the Tesseract program is not installed or not on PATH")
             self.reader = pytesseract
-        else:
+        elif backend != "fastplate":
             raise ValueError(f"Unknown OCR backend: {backend}")
 
     def read_plate(self, plate_crop, clean: bool = True) -> str:
@@ -84,6 +87,15 @@ class PlateReader:
         img = cv2.copyMakeBorder(img, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
         raw = self._read_easyocr(img) if self.backend == "easyocr" else self._read_tesseract(img)
         return clean_text(raw) if clean else re.sub(r"[^A-Z0-9]", "", raw.upper())
+
+    @staticmethod
+    def _load_fastplate(config):
+        import os
+        from fast_plate_ocr import LicensePlateRecognizer
+        if os.path.exists(config.FASTPLATE_ONNX) and os.path.exists(config.FASTPLATE_CONFIG):
+            return LicensePlateRecognizer(onnx_model_path=config.FASTPLATE_ONNX,
+                                          plate_config_path=config.FASTPLATE_CONFIG, device="cpu")
+        return LicensePlateRecognizer(config.FASTPLATE_MODEL, device="cpu")
 
     def _read_fastplate(self, plate_crop) -> str:
         # The model does its own resizing; it expects RGB (or grayscale) arrays, not OpenCV's BGR.
