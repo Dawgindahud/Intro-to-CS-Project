@@ -1,10 +1,13 @@
 """Glue code: runs every module on one frame.  Owner: Long.
 
 Data flow:  frame -> vehicles + type (Anh Khoi) -> plate crop (Tuan Minh) -> text + province (Qanh)
-Results are cached per track_id so each vehicle is only processed until its plate is read.
+Results are cached per track_id so each vehicle is only processed until its plate is read
+the same way config.PLATE_VOTES times (or it runs out of tries).
 If a VehicleLog is given, every confirmed vehicle also gets a CSV row and a crop image
 (src/vehicle_log.py), and its plate / province are written into that row.
 """
+from collections import Counter
+
 from src import config
 from src.ocr import PlateReader, is_valid_plate
 from src.plate_detector import PlateDetector
@@ -19,7 +22,7 @@ class Pipeline:
         self.vehicle_detector = VehicleDetector()
         self.plate_detector = PlateDetector()
         self.plate_reader = PlateReader(gpu=gpu)
-        self.cache = {}  # track_id -> {"plate", "province", "tries"}
+        self.cache = {}  # track_id -> {"plate", "province", "tries", "reads", "done"}
         self.log = log   # optional VehicleLog
 
     def process(self, frame, frame_no: int = 0, time_sec: float = 0.0):
@@ -30,7 +33,7 @@ class Pipeline:
         results = []
         for v in vehicles:
             info = self.cache.setdefault(v["track_id"], {"tries": 0})
-            if info.get("plate") is None and info["tries"] < config.MAX_PLATE_TRIES:
+            if not info.get("done") and info["tries"] < config.MAX_PLATE_TRIES:
                 self._analyse(frame, v, info)
             if self.log is not None:
                 self._write_log(v["track_id"], info)
@@ -51,6 +54,8 @@ class Pipeline:
 
     def _analyse(self, frame, vehicle, info):
         x1, y1, x2, y2 = vehicle["box"]
+        if y2 - y1 < config.MIN_VEHICLE_HEIGHT:
+            return  # too far away for a readable plate; doesn't use up a try
         car_crop = frame[y1:y2, x1:x2]
         info["tries"] += 1
 
@@ -66,5 +71,11 @@ class Pipeline:
         text = self.plate_reader.read_plate(plate_crop)
         info["plate_raw"] = text
         if is_valid_plate(text):
-            info["plate"] = text
-            info["province"] = plate_to_province(text)
+            # Vote over frames: show the most common read so far, stop once it has PLATE_VOTES reads.
+            reads = info.setdefault("reads", Counter())
+            reads[text] += 1
+            best, count = reads.most_common(1)[0]
+            info["plate"] = best
+            info["province"] = plate_to_province(best)
+            if count >= config.PLATE_VOTES:
+                info["done"] = True
