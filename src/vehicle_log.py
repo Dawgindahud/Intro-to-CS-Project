@@ -9,8 +9,8 @@ class VehicleLog:
     Owner: vehicle detection/tracking. Input = list from VehicleDetector.detect_and_track().
 
     Base columns: label, id, type, first_seen_sec, first_seen_frame, crop
-    Other members can add columns (plate, colour, brand...) with:
-        log.set(vehicle_id, plate="51A-12345", colour="red")
+    Other members can add columns (plate, province...) with:
+        log.set(vehicle_id, plate="51A-12345", province="TP. Ho Chi Minh")
     To get the vehicle image:  cv2.imread(log.get(vehicle_id)["crop"])
     """
 

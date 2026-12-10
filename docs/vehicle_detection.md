@@ -15,7 +15,7 @@ log = VehicleLog("outputs/vehicles.csv", min_frames=3)
 vehicles = detector.detect_and_track(frame)        # [{"track_id", "vehicle_type", "box", "conf"}, ...]
 new = log.update(vehicles, frame, frame_no, time_sec)   # call once per frame
 log.get(track_id)                                  # record dict (has "crop" path) or None
-log.set(track_id, plate="51A-12345", colour="red") # new CSV columns appear automatically
+log.set(track_id, plate="51A-12345", province="TP. Ho Chi Minh") # new CSV columns appear automatically
 log.counts()                                       # {"motorbike": 12, "car": 5, ...}
 ```
 
@@ -24,7 +24,7 @@ Full example: `python -m scripts.track_vehicles --video data/videos/street.mp4`
 `outputs/vehicles.csv` columns: `label, track id (id), type, first_seen_sec, first_seen_frame, crop`.
 A vehicle is logged only after `min_frames` (default 3) frames, which filters one-frame false detections.
 The crop file is replaced by a larger one when the box grows 25% or more (and is not cut by the frame edge),
-so run plate/colour models after the vehicle left the view or after the video ends for best quality.
+so run plate/OCR models after the vehicle left the view or after the video ends for best quality.
 Plates on motorbikes are in the lower part of the crop (it includes the rider).
 
 ## Model information

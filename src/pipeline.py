@@ -1,19 +1,17 @@
 """Glue code: runs every module on one frame.  Owner: Long.
 
-Data flow:  frame -> vehicles (Anh Khoi) -> car crop -> color (Bao Anh)
-                                                     -> plate crop (Tuan Minh) -> text + province (Qanh)
+Data flow:  frame -> vehicles + type (Anh Khoi) -> plate crop (Tuan Minh) -> text + province (Qanh)
 Results are cached per track_id so each vehicle is only processed until its plate is read.
 If a VehicleLog is given, every confirmed vehicle also gets a CSV row and a crop image
-(src/vehicle_log.py), and its color / brand / plate / province are written into that row.
+(src/vehicle_log.py), and its plate / province are written into that row.
 """
 from src import config
-from src.attributes import classify_brand, classify_color
 from src.ocr import PlateReader, is_valid_plate
 from src.plate_detector import PlateDetector
 from src.region import plate_to_province
 from src.vehicle_detector import VehicleDetector
 
-LOG_FIELDS = ("color", "brand", "plate", "province")
+LOG_FIELDS = ("plate", "province")
 
 
 class Pipeline:
@@ -21,7 +19,7 @@ class Pipeline:
         self.vehicle_detector = VehicleDetector()
         self.plate_detector = PlateDetector()
         self.plate_reader = PlateReader(gpu=gpu)
-        self.cache = {}  # track_id -> {"color", "brand", "plate", "province", "tries"}
+        self.cache = {}  # track_id -> {"plate", "province", "tries"}
         self.log = log   # optional VehicleLog
 
     def process(self, frame, frame_no: int = 0, time_sec: float = 0.0):
@@ -55,9 +53,6 @@ class Pipeline:
         x1, y1, x2, y2 = vehicle["box"]
         car_crop = frame[y1:y2, x1:x2]
         info["tries"] += 1
-        if "color" not in info:
-            info["color"] = classify_color(car_crop, vehicle["vehicle_type"])
-            info["brand"] = classify_brand(car_crop)
 
         found = self.plate_detector.detect_plate(car_crop)
         if found is None:

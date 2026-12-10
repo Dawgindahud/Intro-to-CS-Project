@@ -3,7 +3,7 @@
     python -m scripts.track_vehicles --video data/videos/street.mp4 [--csv outputs/vehicles.csv] [--no-show]
 
 Example of using VehicleDetector + VehicleLog together. Other modules can copy it:
-for each new vehicle, run plate / colour models on its crop, then log.set(track_id, plate=..., colour=...).
+for each new vehicle, run plate / OCR models on its crop, then log.set(track_id, plate=..., province=...).
 """
 import argparse
 

@@ -16,13 +16,11 @@ def draw_vehicle(frame, vehicle: dict, info: dict):
         cv2.rectangle(frame, (x1 + int(rx1 * w), y1 + int(ry1 * h)),
                       (x1 + int(rx2 * w), y1 + int(ry2 * h)), (0, 255, 255), 2)
 
-    lines = [f"#{vehicle['track_id']} {vehicle['vehicle_type']} | {info.get('color', '?')}"]
+    lines = [f"#{vehicle['track_id']} {vehicle['vehicle_type']}"]
     if info.get("plate"):
         lines.append(f"{info['plate']} | {info.get('province', '')}")
     elif info.get("plate_raw"):
         lines.append(f"{info['plate_raw']}?")   # read, but not a valid plate yet
-    if info.get("brand"):
-        lines.append(info["brand"])
 
     for i, text in enumerate(lines):
         y = max(15, y1 - 8 - 18 * (len(lines) - 1 - i))
