@@ -1,6 +1,8 @@
 """Draw results on the frame.  Owner: Long."""
 import cv2
 
+from src.region import to_ascii
+
 COLORS = {"car": (0, 200, 0), "motorbike": (255, 160, 0), "bus": (0, 140, 255), "truck": (0, 0, 220)}
 
 
@@ -18,7 +20,7 @@ def draw_vehicle(frame, vehicle: dict, info: dict):
 
     lines = [f"#{vehicle['track_id']} {vehicle['vehicle_type']}"]
     if info.get("plate"):
-        lines.append(f"{info['plate']} | {info.get('province', '')}")
+        lines.append(f"{info['plate']} | {to_ascii(info.get('province', ''))}")  # putText can't draw accents
     elif info.get("plate_raw"):
         lines.append(f"{info['plate_raw']}?")   # read, but not a valid plate yet
 
