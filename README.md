@@ -52,6 +52,8 @@ Videos go in `data/videos/`. Large files are not committed: share them on Google
 python main.py --video data/videos/street.mp4 --out outputs/result.mp4 --show
 ```
 
+In the `--show` window, click the button in the top-left corner or press Space to pause/play, and press q or Esc to stop. The button only appears in the window, not in the saved video.
+
 Test one module on one image:
 
 ```bash

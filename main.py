@@ -1,6 +1,9 @@
 """Run the full pipeline on a video and save an annotated copy.
 
     python main.py --video data/videos/street.mp4 --out outputs/result.mp4 [--show] [--gpu]
+
+With --show: click the button in the top-left corner (or press Space) to pause/play,
+press q or Esc (or close the window) to stop.
 """
 import argparse
 
@@ -8,6 +11,7 @@ import cv2
 
 from src import config
 from src.pipeline import Pipeline
+from src.player import Player
 from src.vehicle_log import VehicleLog
 from src.visualize import draw_vehicle
 
@@ -32,6 +36,7 @@ def main():
     log = VehicleLog(csv_path)
     pipeline = Pipeline(gpu=args.gpu, log=log)
     last = []
+    player = None
     frame_idx = 0
     while True:
         ok, frame = cap.read()
@@ -44,8 +49,10 @@ def main():
         writer.write(frame)
         if args.show:
             try:
-                cv2.imshow("result", frame)
-                if cv2.waitKey(1) & 0xFF == ord("q"):
+                if player is None:
+                    player = Player()
+                player.show(frame)
+                if player.quit:
                     break
             except cv2.error:
                 # easyocr / fast-plate-ocr install "opencv-python-headless", which has no windows.
