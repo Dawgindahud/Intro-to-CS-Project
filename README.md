@@ -1,14 +1,13 @@
 # License Plate Detection & Vehicle Classification
 
 Intro to CS team project. Given a street video, the system boxes each vehicle and shows its
-**type**, **color**, **plate number** and **province of registration** (from the Vietnamese plate prefix).
+**type**, **plate number** and **province of registration** (from the Vietnamese plate prefix).
 
 ## Pipeline
 
 ```
 video frame
   -> vehicle detection + tracking (YOLO11n + ByteTrack)        src/vehicle_detector.py
-       -> car crop -> color (HSV rule)                          src/attributes.py
        -> car crop -> plate detection (YOLO plate model)        src/plate_detector.py
             -> plate crop -> OCR (EasyOCR + cleanup)            src/ocr.py
                  -> plate text -> province lookup               src/region.py
@@ -21,7 +20,7 @@ video frame
 | --- | --- | --- |
 | Long | PM + integration | `main.py`, `src/pipeline.py`, `src/visualize.py` |
 | Anh Khoi | Vehicle detection + tracking | `src/vehicle_detector.py` |
-| Bao Anh | Vehicle color| `src/attributes.py` |
+| Bao Anh | To be reassigned (color/brand was dropped) | |
 | Tuan Minh | Plate detection | `src/plate_detector.py`, `notebooks/` |
 | Qanh | OCR + province + evaluation | `src/ocr.py`, `src/region.py`, `scripts/evaluate.py` |
 
@@ -58,7 +57,6 @@ Test one module on one image:
 python -m src.vehicle_detector data/images/street.jpg
 python -m src.plate_detector  data/images/car.jpg
 python -m src.ocr             data/images/plate.jpg
-python -m src.attributes      data/images/car.jpg
 python -m src.region
 ```
 
