@@ -22,7 +22,7 @@ video frame
 | Anh Khoi | Vehicle detection + tracking | `src/vehicle_detector.py` |
 | Bao Anh | To be reassigned (color/brand was dropped) | |
 | Tuan Minh | Plate detection | `src/plate_detector.py`, `notebooks/` |
-| Qanh | OCR + province + evaluation | `src/ocr.py`, `src/region.py`, `scripts/evaluate.py` |
+| Quang Anh | OCR + province + evaluation | `src/ocr.py`, `src/region.py`, `scripts/evaluate.py` |
 
 ## Setup
 
